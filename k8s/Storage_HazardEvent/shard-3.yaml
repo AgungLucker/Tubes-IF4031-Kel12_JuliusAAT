@@ -35,7 +35,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/hostname
                 operator: In
-                values: [node-d]
+                values: [node-a]
   topologySpreadConstraints:
     - maxSkew: 1
       topologyKey: kubernetes.io/hostname
