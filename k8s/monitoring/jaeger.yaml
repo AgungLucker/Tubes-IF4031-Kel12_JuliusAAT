@@ -15,7 +15,7 @@ spec:
         role: other
     spec:
       nodeSelector:
-        kubernetes.io/hostname: node-c
+        kubernetes.io/hostname: node-b
       containers:
         - name: jaeger
           image: jaegertracing/jaeger:2.23.0

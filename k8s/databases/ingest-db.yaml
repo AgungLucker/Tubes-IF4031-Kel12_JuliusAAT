@@ -29,7 +29,7 @@ spec:
         role: store
     spec:
       nodeSelector:
-        kubernetes.io/hostname: node-c
+        kubernetes.io/hostname: node-b
       containers:
         - name: postgres
           image: postgres:17
