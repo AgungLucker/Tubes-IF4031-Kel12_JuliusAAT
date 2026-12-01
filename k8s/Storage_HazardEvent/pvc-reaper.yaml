@@ -38,6 +38,9 @@ rules:
   - apiGroups: [""]
     resources: ["persistentvolumeclaims", "pods"]
     verbs: ["get", "list", "delete"]
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -83,7 +86,13 @@ data:
     done
 
     # 2) PVC shard yang PV-nya terikat ke node yang tidak ada lagi -> hapus PVC + pod
-    nodes=" $(kubectl get nodes -o jsonpath='{.items[*].metadata.name}') "
+    # Daftar node gagal dibaca atau kosong -> JANGAN lanjut, karena semua PVC akan tampak
+    # terikat ke node yang hilang dan ikut terhapus.
+    nodelist=$(kubectl get nodes -o jsonpath='{.items[*].metadata.name}' 2>/dev/null || true)
+    if [ -z "$nodelist" ]; then
+      echo "[reaper] gagal membaca daftar node, langkah 2-3 dilewati"; exit 1
+    fi
+    nodes=" $nodelist "
     kubectl -n "$NS" get pvc -l cnpg.io/cluster -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.volumeName}{"\n"}{end}' |
     while read -r pvc pv; do
       [ -z "$pvc" ] && continue
@@ -99,6 +108,48 @@ data:
           ;;
       esac
     done
+
+    # 3) instance CNPG macet di node yang SEHAT (mis. node dimatikan, disknya dihapus, lalu
+    #    hidup lagi sebelum langkah 1 sempat jalan: PVC menunjuk direktori kosong dan pod
+    #    crash-loop).
+    STUCK_AFTER="${STUCK_AFTER_SECONDS:-420}"   # tidak Ready selama ini (> livenessProbeTimeout 300) -> rebuild
+    to_epoch() { date -u -d "$(echo "$1" | sed 's/T/ /; s/Z$//')" +%s 2>/dev/null || echo "$now"; }
+
+    kubectl -n "$NS" get clusters.postgresql.cnpg.io \
+      -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.status.currentPrimary}{"\n"}{end}' 2>/dev/null |
+    while IFS='|' read -r cl primary; do
+      [ -z "$cl" ] && continue
+      if [ -z "$primary" ]; then echo "[reaper] $cl: belum ada primary, lewati"; continue; fi
+      pready=$(kubectl -n "$NS" get pod "$primary" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+      if [ "$pready" != "True" ]; then echo "[reaper] $cl: primary $primary belum Ready, lewati"; continue; fi
+
+      kubectl -n "$NS" get pods -l "cnpg.io/cluster=$cl,cnpg.io/podRole=instance" \
+        -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.spec.nodeName}{"|"}{.status.conditions[?(@.type=="Ready")].status}{"|"}{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"|"}{.status.containerStatuses[0].state.waiting.reason}{"\n"}{end}' 2>/dev/null |
+      while IFS='|' read -r pod pnode ready since reason; do
+        [ -z "$pod" ] && continue
+        [ "$pod" = "$primary" ] && continue
+        [ "$ready" = "True" ] && continue
+        [ -z "$pnode" ] && continue                      # belum terjadwal
+        nready=$(kubectl get node "$pnode" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="Ready")].lastTransitionTime}' 2>/dev/null || true)
+        nstatus=${nready%% *}; nsince=${nready#* }
+        [ "$nstatus" = "True" ] || continue              # node bermasalah: urusan langkah 1-2
+
+        # lama macet dihitung sejak yang terakhir dari: pod tidak Ready, node kembali Ready
+        ps=$(to_epoch "$since"); ns=$(to_epoch "$nsince")
+        [ "$ns" -gt "$ps" ] && ps=$ns
+        age=$((now - ps))
+
+        if { [ "$reason" = "CrashLoopBackOff" ] && [ "$age" -ge "$CRASH_AFTER" ]; } || [ "$age" -ge "$STUCK_AFTER" ]; then
+          echo "[reaper] $cl: instance $pod di $pnode macet ${age}s (${reason:-NotReady}), primary $primary sehat -> rebuild (hapus PVC dan pod)"
+          kubectl -n "$NS" delete pvc "$pod" --wait=false --ignore-not-found || true
+          kubectl -n "$NS" delete pod "$pod" --wait=false --ignore-not-found || true
+          break                                          # satu instance per cluster per putaran
+        else
+          echo "[reaper] $cl: instance $pod di $pnode belum Ready ${age}s (${reason:-NotReady}), tunggu"
+        fi
+      done || true
+    done || true
+
     echo "[reaper] selesai $(date -u +%FT%TZ)"
 ---
 apiVersion: batch/v1
