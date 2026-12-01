@@ -75,8 +75,8 @@ function toHazardEvent(rec, source) {
         if (d) time = t ? `${d}T${t}` : d;
     }
     const occurred = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(String(time)) ? time : `${time}Z`);
-    const lat = Number(get(["latitude", "lat", "lintang"]));
-    const lon = Number(get(["longitude", "lon", "long", "lng", "bujur"]));
+    const lat = Number(get(["latitude", "epicenter_lat", "lat", "lintang"]));
+    const lon = Number(get(["longitude", "epicenter_lon", "lon", "long", "lng", "bujur"]));
     const mag = Number(get(["magnitude", "mag", "magnitudo"]));
     const depth = get(["depth_km", "depth", "kedalaman"]);
     const area = get(["region_name", "area_name", "place", "remark", "region", "location", "wilayah", "lokasi"]);
