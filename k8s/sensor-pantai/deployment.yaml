@@ -16,7 +16,7 @@ spec:
         - name: sensor
           image: sustuna/sensor-pantai@sha256:51fbd90d3891ad6e9f5768ad330ffb65205644cb29e50da65c7538f2e0b4397d
           env:
-            - {name: PANTAI_PROFILE, value: practice}
+            - {name: PANTAI_PROFILE, value: exam}
             - {name: PANTAI_SEED, value: "42"}
             - {name: PANTAI_SPEED, value: "60"}
             - name: PANTAI_AUTH_TOKEN
@@ -25,8 +25,13 @@ spec:
           readinessProbe: {httpGet: {path: /healthz, port: 8080}}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: pantai-key, mountPath: /var/run/pantai, readOnly: true}
           resources:
             requests: {memory: 64Mi}
             limits: {memory: 256Mi}
       volumes:
         - {name: data, emptyDir: {}}
+        # Kunci sensor dari email asisten (satu baris, berkas "key"). Secret dibuat manual
+        # di cluster: kubectl create secret generic pantai-key --from-file=key=<berkas>. Jangan di-commit.
+        - name: pantai-key
+          secret: {secretName: pantai-key}

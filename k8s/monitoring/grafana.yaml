@@ -15,7 +15,7 @@ spec:
         role: other
     spec:
       nodeSelector:
-        kubernetes.io/hostname: node-c
+        kubernetes.io/hostname: node-a
       containers:
         - name: grafana
           # 13.x boots an embedded unified-storage apiserver plus many app-platform controllers and

@@ -17,6 +17,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NS=sistem-informasi-kebencanaan-bnpb
 GHCR_PULL_SECRET="${GHCR_PULL_SECRET:-ghcr-pull-secret}"
 ROLLOUT_TIMEOUT="${ROLLOUT_TIMEOUT:-300s}"
+# Token Audit API: bawaan "password"; timpa dengan AUDIT_TOKEN=... bila perlu (diekspor untuk k8s/deploy.sh).
+export AUDIT_TOKEN="${AUDIT_TOKEN:-password}"
 # Manifest Tester Agent yang disebut spesifikasi (commit dipin, image tidak boleh diganti).
 TESTER_AGENT_MANIFEST="https://raw.githubusercontent.com/susTuna/if4031-tester-agent/ebb55261711123a9a211739ffbf140a275caa6da/manifest.yaml"
 ALLOWED_ROLES="aggregator store broker consumer api mock sensor other"
