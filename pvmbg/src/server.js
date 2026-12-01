@@ -35,8 +35,12 @@ app.use((req, res, next) => {
 
 app.use("/health", isCurrentlyOutage, pvmbgDelay, healthRouter);
 app.use("/volcanic-reports", isCurrentlyOutage, pvmbgDelay, authenticateToken, volcanicReportsRouter);
-app.use("/admin/schema-version", isCurrentlyOutage, pvmbgDelay, authenticateToken, adminSchemaVersionRouter);
-app.use("/admin/outage", pvmbgDelay, authenticateToken ,adminOutageRouter);
+// Endpoint admin sengaja TANPA JWT: Tester Agent (M2) memanggilnya tanpa header Authorization dan
+// tidak punya akses ke Secret. Pengamannya ada di jaringan: NetworkPolicy
+// k8s/network-policies/tester-agent-access.yaml hanya mengizinkan node (tempat Tester Agent berjalan)
+// dan aggregator; endpoint data (/volcanic-reports) tetap memakai JWT.
+app.use("/admin/schema-version", isCurrentlyOutage, pvmbgDelay, adminSchemaVersionRouter);
+app.use("/admin/outage", pvmbgDelay, adminOutageRouter);
 
 const PORT = process.env.PORT || 8082;
 

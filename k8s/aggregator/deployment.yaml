@@ -89,7 +89,7 @@ spec:
                   key: token
                   optional: true   # without the secret the aggregator simply does not poll the sensor
             - name: LEASE_TTL_SECONDS
-              value: "15"
+              value: "30"   # poll BMKG/Pantai bisa ~15 detik di klaster lambat; takeover tetap <= 60 detik
             - name: SHUTDOWN_DRAIN_MS
               value: "3000"
             - name: BMKG_API_KEY

@@ -1,0 +1,24 @@
+# Izin khusus untuk Tester Agent (skenario "schema" memanggil POST /admin/schema-version di mock PVMBG).
+#
+# Tester Agent berjalan dengan hostNetwork: true, jadi lalu lintasnya berasal dari IP node,
+# bukan dari pod. podSelector/namespaceSelector tidak bisa mengenalinya; yang dipakai adalah ipBlock
+# IP node k3s (node-a, node-b, node-c). Endpoint admin mock tidak memakai JWT (lihat pvmbg/src/server.js).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-tester-agent-to-pvmbg-mock
+  namespace: sistem-informasi-kebencanaan-bnpb
+spec:
+  podSelector:
+    matchLabels:
+      app: pvmbg-mock
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock: {cidr: 192.168.0.135/32}   # node-a
+        - ipBlock: {cidr: 192.168.0.136/32}   # node-c
+        - ipBlock: {cidr: 192.168.0.137/32}   # node-b
+      ports:
+        - protocol: TCP
+          port: 8082

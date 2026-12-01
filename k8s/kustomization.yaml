@@ -110,6 +110,7 @@ resources:
   - network-policies/default-deny.yaml
   - network-policies/database-isolation.yaml
   - network-policies/application-traffic.yaml
+  - network-policies/tester-agent-access.yaml
 
   - monitoring/grafana-secret.yaml
   - monitoring/prometheus.yaml

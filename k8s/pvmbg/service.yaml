@@ -3,6 +3,8 @@ kind: Service
 metadata:
   name: pvmbg-mock
   namespace: sistem-informasi-kebencanaan-bnpb
+  labels:
+    role: mock   # Tester Agent (skenario schema) mencari Service berlabel role=mock
 spec:
   selector:
     app: pvmbg-mock
