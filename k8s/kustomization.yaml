@@ -45,7 +45,7 @@ images:
     newTag: d6bd10d
   - name: ghcr.io/julius123123/bnpb-pvmbg
     newName: ghcr.io/julius123123/bnpb-pvmbg
-    newTag: d6bd10d
+    newTag: demo
   - name: ghcr.io/julius123123/bnpb-client
     newName: ghcr.io/julius123123/bnpb-client
     newTag: 8bbf4b4
